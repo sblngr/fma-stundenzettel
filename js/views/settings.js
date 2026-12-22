@@ -1,4 +1,4 @@
-import { LOCATIONS, WEEKDAY_LABELS, DEFAULT_PADDING_MINUTES } from '../constants.js?v=25';
+import { LOCATIONS, WEEKDAY_LABELS, DEFAULT_PADDING_MINUTES } from '../constants.js?v=26';
 import {
   earliestGueltigAb,
   needsGueltigAbPicker,
@@ -10,13 +10,13 @@ import {
   describeVersionChanges,
   freezePastQuotas,
   parsePadding,
-} from '../settings.js?v=25';
-import { addDays, formatDateShortDE, monthKey, todayIso } from '../dateutil.js?v=25';
-import { coursesForLocationDay } from '../data/schedules.js?v=25';
-import { SCHEDULE_VERSION } from '../data/schedules.js?v=25';
-import { saveProfile, saveSettingsVersion, deleteSettingsVersion } from '../db.js?v=25';
-import { shareBackupFile, summarizeBackup, parseBackupFile, restoreBackup } from '../backup.js?v=25';
-import { requestHintPermission } from '../notify.js?v=25';
+} from '../settings.js?v=26';
+import { addDays, formatDateShortDE, monthKey, todayIso } from '../dateutil.js?v=26';
+import { coursesForLocationDay } from '../data/schedules.js?v=26';
+import { SCHEDULE_VERSION } from '../data/schedules.js?v=26';
+import { saveProfile, saveSettingsVersion, deleteSettingsVersion } from '../db.js?v=26';
+import { shareBackupFile, summarizeBackup, parseBackupFile, restoreBackup } from '../backup.js?v=26';
+import { requestHintPermission } from '../notify.js?v=26';
 
 export async function renderSettings(root, ctx) {
   const profile = ctx.profile;

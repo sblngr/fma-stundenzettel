@@ -1,7 +1,7 @@
-import { DB_NAME, DB_VERSION } from './constants.js?v=25';
-import { createSettingsVersion } from './settings.js?v=25';
-import { todayIso } from './dateutil.js?v=25';
-import { SCHEDULE_VERSION } from './data/schedules.js?v=25';
+import { DB_NAME, DB_VERSION } from './constants.js?v=26';
+import { createSettingsVersion } from './settings.js?v=26';
+import { todayIso } from './dateutil.js?v=26';
+import { SCHEDULE_VERSION } from './data/schedules.js?v=26';
 
 const STORES = {
   meta: 'meta',

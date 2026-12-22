@@ -9,16 +9,16 @@ import {
   getAllDayEntries,
   requestPersistentStorage,
   saveMeta,
-} from './db.js?v=25';
-import { pickSettingsVersion } from './settings.js?v=25';
-import { todayIso, toIso, lastOfMonth, addDays, formatDateShortDE, isoWeekday, monthKey, parseIso } from './dateutil.js?v=25';
-import { WEEKDAY_SHORT } from './constants.js?v=25';
-import { collectUpcomingExtraShifts } from './timecalc.js?v=25';
-import { renderCalendar } from './views/calendar.js?v=25';
-import { renderSettings } from './views/settings.js?v=25';
-import { renderOverview } from './views/overview.js?v=25';
-import { shareBackupFile } from './backup.js?v=25';
-import { syncDeviceAlerts } from './notify.js?v=25';
+} from './db.js?v=26';
+import { pickSettingsVersion } from './settings.js?v=26';
+import { todayIso, toIso, lastOfMonth, addDays, formatDateShortDE, isoWeekday, monthKey, parseIso } from './dateutil.js?v=26';
+import { WEEKDAY_SHORT } from './constants.js?v=26';
+import { collectUpcomingExtraShifts } from './timecalc.js?v=26';
+import { renderCalendar } from './views/calendar.js?v=26';
+import { renderSettings } from './views/settings.js?v=26';
+import { renderOverview } from './views/overview.js?v=26';
+import { shareBackupFile } from './backup.js?v=26';
+import { syncDeviceAlerts } from './notify.js?v=26';
 
 const appEl = document.getElementById('app');
 const bannerEl = document.getElementById('banner');

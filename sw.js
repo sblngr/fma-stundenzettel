@@ -1,4 +1,4 @@
-const CACHE = 'fma-stundenzettel-v25';
+const CACHE = 'fma-stundenzettel-v26';
 const ASSETS = [
   './',
   './index.html',
