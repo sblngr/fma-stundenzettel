@@ -1,10 +1,10 @@
-import { EXTRA_LABEL, LOCATIONS, MAX_EXTRA_TIMES, DEFAULT_PADDING_MINUTES } from '../constants.js?v=28';
-import { formatDateDE, todayIso } from '../dateutil.js?v=28';
-import { coursesForLocationDay } from '../data/schedules.js?v=28';
-import { dayAnnotation } from '../data/holidays.js?v=28';
-import { deleteDayEntry, saveDayEntry } from '../db.js?v=28';
-import { assignmentForDay, parsePadding } from '../settings.js?v=28';
-import { computeDayBreakdown, dayHints, isValidExtra, pruneDayEntry, resolveDayState } from '../timecalc.js?v=28';
+import { EXTRA_LABEL, LOCATIONS, MAX_EXTRA_TIMES, DEFAULT_PADDING_MINUTES } from '../constants.js?v=29';
+import { formatDateDE, todayIso } from '../dateutil.js?v=29';
+import { coursesForLocationDay } from '../data/schedules.js?v=29';
+import { dayAnnotation } from '../data/holidays.js?v=29';
+import { deleteDayEntry, saveDayEntry } from '../db.js?v=29';
+import { assignmentForDay, parsePadding } from '../settings.js?v=29';
+import { computeDayBreakdown, dayHints, isValidExtra, pruneDayEntry, resolveDayState } from '../timecalc.js?v=29';
 
 const PENCIL =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19z"/><path d="M14 6.5l3.5 3.5"/></svg>';

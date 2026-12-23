@@ -1,4 +1,4 @@
-import { EXTRA_LABEL, WEEKDAY_SHORT } from '../constants.js?v=28';
+import { EXTRA_LABEL, WEEKDAY_SHORT } from '../constants.js?v=29';
 import {
   addDays,
   compareIso,
@@ -10,17 +10,17 @@ import {
   parseIso,
   todayIso,
   yearFromIso,
-} from '../dateutil.js?v=28';
-import { vacationQuota } from '../settings.js?v=28';
-import { computeDayBreakdown, dayHints } from '../timecalc.js?v=28';
+} from '../dateutil.js?v=29';
+import { vacationQuota } from '../settings.js?v=29';
+import { computeDayBreakdown, dayHints } from '../timecalc.js?v=29';
 import {
   buildTimesheetPdf,
   openPdfPreview,
   rowsForPeriod,
   sharePdf,
-} from '../pdf.js?v=28';
-import { saveMonthStatus, getMonthStatus } from '../db.js?v=28';
-import { shareBackupFile } from '../backup.js?v=28';
+} from '../pdf.js?v=29';
+import { saveMonthStatus, getMonthStatus } from '../db.js?v=29';
+import { shareBackupFile } from '../backup.js?v=29';
 
 const LOC_ABBR = {
   germering: 'GER',
@@ -98,11 +98,27 @@ function sumHours(months) {
   return months.reduce((sum, m) => sum + m.hours, 0);
 }
 
+function previousMonthStart() {
+  return `${monthKey(addDays(`${monthKey(todayIso())}-01`, -1))}-01`;
+}
+
+/** Der Vormonat wird angeboten, solange er erfasst und noch nicht abgegeben ist. */
+function prevMonthOpen(ctx) {
+  const mk = monthKey(previousMonthStart());
+  const tracking = ctx.profile.trackingStart || todayIso();
+  return mk >= monthKey(tracking) && !ctx.monthStatusMap.get(mk)?.submitted;
+}
+
+function monthName(iso) {
+  return new Date(`${iso}T12:00:00`).toLocaleDateString('de-DE', { month: 'long' });
+}
+
 function bindPdfForm(root, ctx) {
   const now = todayIso();
   const mk = monthKey(now);
   const start = `${mk}-01`;
   const end = lastOfMonth(now);
+  const prevFirst = previousMonthStart();
   root.innerHTML = `
       <div class="row">
         <div class="field">
@@ -115,9 +131,8 @@ function bindPdfForm(root, ctx) {
         </div>
       </div>
       <p class="summary-line">
-        <button type="button" class="linkish" data-preset="month">Laufender Monat</button>
-        ·
-        <button type="button" class="linkish" data-preset="monthend">Bis Ende des Monats</button>
+        <span data-prev-month ${prevMonthOpen(ctx) ? '' : 'hidden'}><button type="button" class="linkish" data-preset="${prevFirst}">${monthName(prevFirst)}</button> · </span>
+        <button type="button" class="linkish" data-preset="${start}">${monthName(start)}</button>
       </p>
       <label>Unterschrift (Pflichtfeld)</label>
       <canvas class="sig" id="sig-canvas" width="400" height="120"></canvas>
@@ -141,12 +156,8 @@ function bindPdfForm(root, ctx) {
     root.querySelector('#pdf-end').value = lastOfMonth(first);
   };
 
-  root.querySelector('[data-preset="month"]')?.addEventListener('click', () => {
-    snapPdfRange(todayIso());
-  });
-  root.querySelector('[data-preset="monthend"]')?.addEventListener('click', () => {
-    const startVal = root.querySelector('#pdf-start').value || todayIso();
-    snapPdfRange(startVal);
+  root.querySelectorAll('[data-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => snapPdfRange(btn.dataset.preset));
   });
   root.querySelector('#pdf-start')?.addEventListener('change', (e) => {
     snapPdfRange(e.target.value || todayIso());
@@ -261,6 +272,8 @@ async function onSubmittedChange(input, ctx) {
 
   const check = det.querySelector('[data-check]');
   if (check) check.hidden = !submitted;
+  const prevLink = document.querySelector('#pdf-form [data-prev-month]');
+  if (prevLink) prevLink.hidden = !prevMonthOpen(ctx);
 
   if (submitted && !prev.backupDoneAt) {
     const want = confirm('Monats-Backup erstellen und teilen?');
@@ -405,7 +418,7 @@ function listMonths(ctx, year) {
       );
     months.push({
       key: mk,
-      label: new Date(`${cursor}T12:00:00`).toLocaleDateString('de-DE', { month: 'long' }),
+      label: monthName(cursor),
       hours: daySummaries.reduce((sum, d) => sum + d.hours, 0),
       days: daySummaries,
       submitted: !!ctx.monthStatusMap.get(mk)?.submitted,

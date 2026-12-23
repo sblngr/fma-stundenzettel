@@ -1,6 +1,6 @@
-import { LOCATIONS, WEEKDAY_LABELS, DEFAULT_PADDING_MINUTES, DEFAULT_TEAM_MEETING } from './constants.js?v=28';
-import { compareIso, firstOfMonth, todayIso } from './dateutil.js?v=28';
-import { allCourseIdsForLocationDay, coursesForLocationDay } from './data/schedules.js?v=28';
+import { LOCATIONS, WEEKDAY_LABELS, DEFAULT_PADDING_MINUTES, DEFAULT_TEAM_MEETING } from './constants.js?v=29';
+import { compareIso, firstOfMonth, todayIso } from './dateutil.js?v=29';
+import { allCourseIdsForLocationDay, coursesForLocationDay } from './data/schedules.js?v=29';
 
 export function emptyWeekdayAssignments() {
   /** @type {Record<string, { mode: 'none'|'full'|'partial', courseIds: string[], paddingByCourse: Record<string, number> }>} */
