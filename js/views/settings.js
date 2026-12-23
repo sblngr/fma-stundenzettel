@@ -1,4 +1,4 @@
-import { LOCATIONS, WEEKDAY_LABELS, DEFAULT_PADDING_MINUTES } from '../constants.js?v=30';
+import { LOCATIONS, WEEKDAY_LABELS, DEFAULT_PADDING_MINUTES, MAX_LOCAL_BACKUPS } from '../constants.js?v=31';
 import {
   earliestGueltigAb,
   needsGueltigAbPicker,
@@ -10,15 +10,16 @@ import {
   describeVersionChanges,
   freezePastQuotas,
   parsePadding,
-} from '../settings.js?v=30';
-import { addDays, formatDateShortDE, monthKey, todayIso } from '../dateutil.js?v=30';
-import { coursesForLocationDay } from '../data/schedules.js?v=30';
-import { SCHEDULE_VERSION } from '../data/schedules.js?v=30';
-import { saveProfile, saveSettingsVersion, deleteSettingsVersion } from '../db.js?v=30';
-import { shareBackupFile, summarizeBackup, parseBackupFile, restoreBackup } from '../backup.js?v=30';
-import { requestHintPermission } from '../notify.js?v=30';
+} from '../settings.js?v=31';
+import { addDays, formatDateShortDE, monthKey, todayIso } from '../dateutil.js?v=31';
+import { coursesForLocationDay } from '../data/schedules.js?v=31';
+import { SCHEDULE_VERSION } from '../data/schedules.js?v=31';
+import { saveProfile, saveSettingsVersion, deleteSettingsVersion, getLocalBackups } from '../db.js?v=31';
+import { shareBackupFile, shareLocalBackup, monthTitle, summarizeBackup, parseBackupFile, restoreBackup } from '../backup.js?v=31';
+import { requestHintPermission } from '../notify.js?v=31';
 
 export async function renderSettings(root, ctx) {
+  const localBackups = await getLocalBackups().catch(() => []);
   const profile = ctx.profile;
   const settings = ctx.currentSettings;
   const showGueltig = needsGueltigAbPicker(profile, ctx.hasTrackedData, settings);
@@ -114,6 +115,7 @@ export async function renderSettings(root, ctx) {
     <p class="summary-line">Standorte: Germering, Gröbenzell, Gräfelfing · übernommen von ${SCHEDULE_VERSION.source}</p>
 
     <h2>Datensicherung</h2>
+    ${renderLocalBackups(localBackups)}
     <div class="card">
       <p class="summary-line">Letzte externe Sicherung: ${
         ctx.meta?.lastExternalBackupAt
@@ -133,6 +135,54 @@ export async function renderSettings(root, ctx) {
   `;
 
   bindSettings(root, ctx, showGueltig);
+  bindLocalBackups(root, ctx, localBackups);
+}
+
+function renderLocalBackups(list) {
+  return `
+    <div class="card">
+      <span class="card-title">Monatsbackups auf diesem Gerät</span>
+      <p class="summary-line">Werden automatisch in der App abgelegt, wenn du einen Monat als abgegeben markierst, und beim ersten Öffnen nach dem Monatsende. Jedes enthält alle Daten, die letzten ${MAX_LOCAL_BACKUPS} bleiben erhalten. Löschst du die App, sind auch diese Backups weg.</p>
+      ${
+        list.length
+          ? `<ul class="plan-list backup-list">${list
+              .map(
+                (b) => `<li><b>${monthTitle(b.month)}</b>Stand ${new Date(b.createdAt).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}
+                <span class="backup-actions">
+                  <button type="button" class="linkish" data-backup-share="${b.month}">Teilen</button>
+                  <button type="button" class="linkish" data-backup-restore="${b.month}">Wiederherstellen</button>
+                </span></li>`,
+              )
+              .join('')}</ul>`
+          : '<p class="summary-line">Noch keine vorhanden.</p>'
+      }
+    </div>`;
+}
+
+function bindLocalBackups(root, ctx, list) {
+  const find = (month) => list.find((b) => b.month === month);
+  root.querySelectorAll('[data-backup-share]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      if (await shareLocalBackup(find(btn.dataset.backupShare))) await ctx.reload(true);
+    });
+  });
+  root.querySelectorAll('[data-backup-restore]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const backup = find(btn.dataset.backupRestore);
+      try {
+        const data = await parseBackupFile(backup.json, '');
+        const sum = summarizeBackup(data);
+        const ok = confirm(
+          `Backup ${monthTitle(backup.month)} wiederherstellen?\n${sum.dayCount} Tage (${sum.from} – ${sum.to})\nAktuelle Daten werden ersetzt.`,
+        );
+        if (!ok) return;
+        await restoreBackup(data);
+        await ctx.reload(true);
+      } catch (err) {
+        alert(err.message || 'Wiederherstellen fehlgeschlagen');
+      }
+    });
+  });
 }
 
 function renderPlannedVersion(iso, versions) {
@@ -281,7 +331,7 @@ function bindSettings(root, ctx, showGueltig) {
       alert('Bitte ein Passwort eingeben oder die Verschlüsselung ausschalten.');
       return;
     }
-    await shareBackupFile(null, pass);
+    await shareBackupFile(pass);
     await ctx.reload(true);
   });
 

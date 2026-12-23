@@ -1,6 +1,9 @@
 export const APP_ID = 'fma-stundenzettel';
 export const DB_NAME = 'fma-stundenzettel-db';
 export const DB_VERSION = 1;
+export const BACKUP_DB_NAME = 'fma-stundenzettel-backups';
+/** Jedes Monatsbackup enthält alle Daten, ältere dienen nur als Rückfallebene. */
+export const MAX_LOCAL_BACKUPS = 3;
 
 export const EMPLOYER = {
   name: 'First Martial Arts Süd GmbH',

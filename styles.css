@@ -855,6 +855,36 @@ details[open] > summary::after {
   font-size: 0.875rem;
 }
 
+.backup-list {
+  margin-bottom: 0;
+}
+
+.backup-actions {
+  display: flex;
+  gap: 20px;
+}
+
+.ask {
+  width: min(340px, calc(100vw - 40px));
+  padding: 18px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text);
+}
+
+.ask::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.ask h2 {
+  margin: 0 0 6px;
+}
+
+.ask .summary-line {
+  margin-bottom: 16px;
+}
+
 .plan-list b {
   display: block;
   color: var(--text);

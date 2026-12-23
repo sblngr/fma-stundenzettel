@@ -9,16 +9,16 @@ import {
   getAllDayEntries,
   requestPersistentStorage,
   saveMeta,
-} from './db.js?v=30';
-import { pickSettingsVersion } from './settings.js?v=30';
-import { todayIso, toIso, lastOfMonth, addDays, formatDateShortDE, isoWeekday, monthKey, parseIso } from './dateutil.js?v=30';
-import { WEEKDAY_SHORT } from './constants.js?v=30';
-import { collectUpcomingExtraShifts } from './timecalc.js?v=30';
-import { renderCalendar } from './views/calendar.js?v=30';
-import { renderSettings } from './views/settings.js?v=30';
-import { renderOverview } from './views/overview.js?v=30';
-import { shareBackupFile } from './backup.js?v=30';
-import { syncDeviceAlerts } from './notify.js?v=30';
+} from './db.js?v=31';
+import { pickSettingsVersion } from './settings.js?v=31';
+import { todayIso, toIso, lastOfMonth, addDays, formatDateShortDE, isoWeekday, monthKey, parseIso } from './dateutil.js?v=31';
+import { WEEKDAY_SHORT } from './constants.js?v=31';
+import { collectUpcomingExtraShifts } from './timecalc.js?v=31';
+import { renderCalendar } from './views/calendar.js?v=31';
+import { renderSettings } from './views/settings.js?v=31';
+import { renderOverview } from './views/overview.js?v=31';
+import { backupMonthAndAsk, createLocalBackup } from './backup.js?v=31';
+import { syncDeviceAlerts } from './notify.js?v=31';
 
 const appEl = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -214,28 +214,18 @@ async function maybePromptMonthBackup({ meta, monthStatusMap, profile }) {
   // Eine Sicherung vor Monatsende enthält spätere Änderungen nicht
   const doneAt = monthStatusMap.get(lastMonth)?.backupDoneAt;
   if (doneAt && toIso(new Date(doneAt)) > lastOfMonth(`${lastMonth}-01`)) {
+    await createLocalBackup(lastMonth);
     await saveMeta({ ...meta, pendingBackupMonth: lastMonth });
     return;
   }
-  const ask = confirm(
-    `Der Monat ${lastMonth} ist abgeschlossen. Jetzt eine externe Sicherungskopie erstellen und teilen?`,
-  );
-  if (ask) {
-    const done = await shareBackupFile(lastMonth, '');
-    if (!done) return;
-    await saveMeta({
-      ...meta,
-      pendingBackupMonth: lastMonth,
-      lastExternalBackupAt: new Date().toISOString(),
-    });
-  } else {
-    await saveMeta({ ...meta, pendingBackupMonth: lastMonth });
-  }
+  // Nach abgebrochenem Teilen beim nächsten Start noch einmal fragen
+  if ((await backupMonthAndAsk(lastMonth)) === 'cancelled') return;
+  await saveMeta({ ...(await getMeta()), pendingBackupMonth: lastMonth });
 }
 
 async function boot() {
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=30', { updateViaCache: 'none' }).catch(() => undefined);
+    navigator.serviceWorker.register('./sw.js?v=31', { updateViaCache: 'none' }).catch(() => undefined);
   }
   await requestPersistentStorage();
   await ensureInitialized();

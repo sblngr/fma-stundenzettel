@@ -1,4 +1,4 @@
-import { EXTRA_LABEL, WEEKDAY_SHORT } from '../constants.js?v=30';
+import { EXTRA_LABEL, WEEKDAY_SHORT } from '../constants.js?v=31';
 import {
   addDays,
   compareIso,
@@ -10,17 +10,17 @@ import {
   parseIso,
   todayIso,
   yearFromIso,
-} from '../dateutil.js?v=30';
-import { vacationQuota } from '../settings.js?v=30';
-import { computeDayBreakdown, dayHints } from '../timecalc.js?v=30';
+} from '../dateutil.js?v=31';
+import { vacationQuota } from '../settings.js?v=31';
+import { computeDayBreakdown, dayHints } from '../timecalc.js?v=31';
 import {
   buildTimesheetPdf,
   openPdfPreview,
   rowsForPeriod,
   sharePdf,
-} from '../pdf.js?v=30';
-import { saveMonthStatus, getMonthStatus } from '../db.js?v=30';
-import { shareBackupFile } from '../backup.js?v=30';
+} from '../pdf.js?v=31';
+import { saveMonthStatus, getMonthStatus } from '../db.js?v=31';
+import { backupMonthAndAsk } from '../backup.js?v=31';
 
 const LOC_ABBR = {
   germering: 'GER',
@@ -251,7 +251,7 @@ function bindSections(root, ctx) {
     input.addEventListener('click', (ev) => ev.stopPropagation());
     input.addEventListener('change', (ev) => {
       ev.stopPropagation();
-      void onSubmittedChange(ev.target, ctx);
+      onSubmittedChange(ev.target, ctx).catch(console.error);
     });
   });
 }
@@ -275,23 +275,11 @@ async function onSubmittedChange(input, ctx) {
   const prevLink = document.querySelector('#pdf-form [data-prev-month]');
   if (prevLink) prevLink.hidden = !prevMonthOpen(ctx);
 
-  if (submitted && !prev.backupDoneAt) {
-    const want = confirm('Monats-Backup erstellen und teilen?');
-    if (want) {
-      const done = await shareBackupFile(month, '');
-      if (!done) return;
-      await saveMonthStatus({
-        month,
-        submitted: true,
-        backupDoneAt: new Date().toISOString(),
-      });
-      ctx.monthStatusMap.set(month, {
-        month,
-        submitted: true,
-        backupDoneAt: new Date().toISOString(),
-      });
-    }
-  }
+  if (!submitted) return;
+  if ((await backupMonthAndAsk(month)) !== 'shared') return;
+  const status = { month, submitted: true, backupDoneAt: new Date().toISOString() };
+  await saveMonthStatus(status);
+  ctx.monthStatusMap.set(month, status);
 }
 
 function renderDayBlock(day) {

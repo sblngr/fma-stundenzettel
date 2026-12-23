@@ -1,6 +1,6 @@
-import { APP_ID } from './constants.js?v=30';
-import { exportRawData, importRawData, getMeta, saveMeta } from './db.js?v=30';
-import { shareOrDownload } from './share.js?v=30';
+import { APP_ID } from './constants.js?v=31';
+import { exportRawData, importRawData, getMeta, saveMeta, saveLocalBackup } from './db.js?v=31';
+import { askShare, shareOrDownload } from './share.js?v=31';
 
 const BACKUP_TYPE = `${APP_ID}-backup-v1`;
 
@@ -100,18 +100,56 @@ function b64ToBuf(b64) {
   return out;
 }
 
-export async function shareBackupFile(monthKey, password) {
-  const { json, encrypted } = await backupToJsonString(password || null);
-  const name = monthKey
-    ? `fma-stundenzettel-backup-${monthKey}${encrypted ? '.enc' : ''}.json`
-    : `fma-stundenzettel-backup${encrypted ? '.enc' : ''}.json`;
-  const blob = new Blob([json], { type: 'application/json' });
-  const file = new File([blob], name, { type: 'application/json' });
+function backupFile(json, suffix) {
+  return new File([json], `fma-stundenzettel-backup${suffix}.json`, { type: 'application/json' });
+}
+
+async function shareFile(file) {
   const done = await shareOrDownload(file, 'FMA Stundenzettel Backup');
   if (!done) return false;
   const meta = await getMeta();
   await saveMeta({ ...meta, lastExternalBackupAt: new Date().toISOString() });
   return true;
+}
+
+export async function shareBackupFile(password) {
+  const { json, encrypted } = await backupToJsonString(password || null);
+  return shareFile(backupFile(json, encrypted ? '.enc' : ''));
+}
+
+export function shareLocalBackup({ month, json }) {
+  return shareFile(backupFile(json, `-${month}`));
+}
+
+export function monthTitle(month) {
+  return new Date(`${month}-01T12:00:00`).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+}
+
+/** Legt den aktuellen Gesamtstand als Backup dieses Monats auf dem Gerät ab. */
+export async function createLocalBackup(month) {
+  const { json } = await backupToJsonString(null);
+  const backup = { month, createdAt: new Date().toISOString(), json };
+  await saveLocalBackup(backup);
+  return backup;
+}
+
+/**
+ * Backup still ablegen, dann fragen, ob es zusätzlich geteilt werden soll.
+ * @returns {Promise<'shared'|'cancelled'|'declined'>}
+ */
+export async function backupMonthAndAsk(month) {
+  let backup;
+  try {
+    backup = await createLocalBackup(month);
+  } catch (err) {
+    alert('Das Monatsbackup konnte nicht auf dem Gerät abgelegt werden. Bitte sichere deine Daten in den Einstellungen mit „Jetzt sichern“.');
+    throw err;
+  }
+  return askShare(
+    'Monatsbackup teilen?',
+    `Das Backup für ${monthTitle(month)} liegt in der App auf diesem Gerät. Du kannst es zusätzlich extern sichern.`,
+    () => shareLocalBackup(backup),
+  );
 }
 
 export async function restoreBackup(data) {

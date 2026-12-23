@@ -1,7 +1,7 @@
-import { DB_NAME, DB_VERSION } from './constants.js?v=30';
-import { createSettingsVersion } from './settings.js?v=30';
-import { todayIso } from './dateutil.js?v=30';
-import { SCHEDULE_VERSION } from './data/schedules.js?v=30';
+import { BACKUP_DB_NAME, DB_NAME, DB_VERSION, MAX_LOCAL_BACKUPS } from './constants.js?v=31';
+import { createSettingsVersion } from './settings.js?v=31';
+import { todayIso } from './dateutil.js?v=31';
+import { SCHEDULE_VERSION } from './data/schedules.js?v=31';
 
 const STORES = {
   meta: 'meta',
@@ -245,6 +245,57 @@ export async function importRawData(data) {
     for (const d of data.dayEntries) t.objectStore(STORES.dayEntries).put(d);
     for (const m of data.monthStatus) t.objectStore(STORES.monthStatus).put(m);
   });
+}
+
+/** Eigene Datenbank, damit ein Import die abgelegten Backups nicht mitlöscht. */
+let backupDbPromise;
+
+function openBackupDb() {
+  backupDbPromise ??= new Promise((resolve, reject) => {
+    const req = indexedDB.open(BACKUP_DB_NAME, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('backups', { keyPath: 'month' });
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => {
+      backupDbPromise = undefined;
+      reject(req.error);
+    };
+  });
+  return backupDbPromise;
+}
+
+const newestFirst = (a, b) => b.createdAt.localeCompare(a.createdAt) || b.month.localeCompare(a.month);
+
+/** Backups über der Obergrenze, die ältesten fallen weg. */
+export function surplusBackups(list, max = MAX_LOCAL_BACKUPS) {
+  return [...list].sort(newestFirst).slice(max);
+}
+
+/** Legt ein Backup ab und räumt im selben Schritt überzählige weg. */
+export async function saveLocalBackup(backup) {
+  const db = await openBackupDb();
+  await new Promise((resolve, reject) => {
+    const t = db.transaction('backups', 'readwrite');
+    t.oncomplete = () => resolve();
+    t.onerror = () => reject(t.error);
+    t.onabort = () => reject(t.error ?? new Error('Backup abgebrochen'));
+    const store = t.objectStore('backups');
+    store.put(backup);
+    const all = store.getAll();
+    all.onsuccess = () => {
+      for (const b of surplusBackups(all.result)) store.delete(b.month);
+    };
+  });
+}
+
+/** Abgelegte Backups, neuestes zuerst. */
+export async function getLocalBackups() {
+  const db = await openBackupDb();
+  const list = await new Promise((resolve, reject) => {
+    const req = db.transaction('backups', 'readonly').objectStore('backups').getAll();
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return list.sort(newestFirst);
 }
 
 export async function requestPersistentStorage() {

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { summarizeBackup } from '../js/backup.js';
-import { assertValidBackup } from '../js/db.js';
+import { assertValidBackup, surplusBackups } from '../js/db.js';
 import { createSettingsVersion } from '../js/settings.js';
 
 test('Backup-Zusammenfassung', () => {
@@ -26,4 +26,16 @@ test('Beschädigte Sicherungen werden vor dem Löschen abgelehnt', () => {
   assert.throws(() => assertValidBackup({ schemaVersion: 1 }));
   assert.throws(() => assertValidBackup({ ...good, dayEntries: [{ note: 'ohne Datum' }] }));
   assert.throws(() => assertValidBackup({ ...good, settingsVersions: [] }));
+});
+
+test('Nur die drei neuesten Monatsbackups bleiben erhalten', () => {
+  const b = (month, createdAt) => ({ month, createdAt });
+  const list = [
+    b('2026-10', '2026-11-01T08:00:00Z'),
+    b('2026-12', '2027-01-01T08:00:00Z'),
+    b('2026-09', '2027-01-05T08:00:00Z'),
+    b('2026-11', '2026-12-01T08:00:00Z'),
+  ];
+  assert.deepEqual(surplusBackups(list).map((x) => x.month), ['2026-10']);
+  assert.deepEqual(surplusBackups(list.slice(0, 3)), []);
 });
