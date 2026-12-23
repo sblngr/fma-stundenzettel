@@ -1,7 +1,7 @@
-import { BACKUP_DB_NAME, DB_NAME, DB_VERSION, MAX_LOCAL_BACKUPS } from './constants.js?v=31';
-import { createSettingsVersion } from './settings.js?v=31';
-import { todayIso } from './dateutil.js?v=31';
-import { SCHEDULE_VERSION } from './data/schedules.js?v=31';
+import { BACKUP_DB_NAME, DB_NAME, DB_VERSION, MAX_LOCAL_BACKUPS } from './constants.js?v=32';
+import { createSettingsVersion } from './settings.js?v=32';
+import { todayIso } from './dateutil.js?v=32';
+import { SCHEDULE_VERSION } from './data/schedules.js?v=32';
 
 const STORES = {
   meta: 'meta',

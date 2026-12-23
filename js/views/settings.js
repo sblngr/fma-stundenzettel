@@ -1,4 +1,4 @@
-import { LOCATIONS, WEEKDAY_LABELS, DEFAULT_PADDING_MINUTES, MAX_LOCAL_BACKUPS } from '../constants.js?v=31';
+import { LOCATIONS, WEEKDAY_LABELS, DEFAULT_PADDING_MINUTES, MAX_LOCAL_BACKUPS } from '../constants.js?v=32';
 import {
   earliestGueltigAb,
   needsGueltigAbPicker,
@@ -10,13 +10,13 @@ import {
   describeVersionChanges,
   freezePastQuotas,
   parsePadding,
-} from '../settings.js?v=31';
-import { addDays, formatDateShortDE, monthKey, todayIso } from '../dateutil.js?v=31';
-import { coursesForLocationDay } from '../data/schedules.js?v=31';
-import { SCHEDULE_VERSION } from '../data/schedules.js?v=31';
-import { saveProfile, saveSettingsVersion, deleteSettingsVersion, getLocalBackups } from '../db.js?v=31';
-import { shareBackupFile, shareLocalBackup, monthTitle, summarizeBackup, parseBackupFile, restoreBackup } from '../backup.js?v=31';
-import { requestHintPermission } from '../notify.js?v=31';
+} from '../settings.js?v=32';
+import { addDays, formatDateShortDE, monthKey, todayIso } from '../dateutil.js?v=32';
+import { coursesForLocationDay } from '../data/schedules.js?v=32';
+import { SCHEDULE_VERSION } from '../data/schedules.js?v=32';
+import { saveProfile, saveSettingsVersion, deleteSettingsVersion, getLocalBackups } from '../db.js?v=32';
+import { shareBackupFile, shareLocalBackup, monthTitle, summarizeBackup, parseBackupFile, restoreBackup } from '../backup.js?v=32';
+import { requestHintPermission } from '../notify.js?v=32';
 
 export async function renderSettings(root, ctx) {
   const localBackups = await getLocalBackups().catch(() => []);
