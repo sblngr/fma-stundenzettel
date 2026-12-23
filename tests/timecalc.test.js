@@ -177,10 +177,10 @@ test('Geplante Änderungen werden als Unterschiede beschrieben', () => {
   next.assignments[2].groebenzell.mode = 'full';
   next.teamMeeting = { enabled: true, weekday: 1, start: '09:00', end: '10:00' };
   assert.deepEqual(describeVersionChanges(prev, next), [
-    { label: 'Montag, Germering', from: 'kein Einsatz', to: `${first.start}–${first.end} (5 Min vor/nach)` },
+    { label: 'Montag, Germering', from: 'kein Einsatz', to: `${first.start}–${first.end} (+ 5 Min vor/nach)` },
     { label: 'Dienstag, Gröbenzell', from: 'kein Einsatz', to: 'ganzer Tag' },
     { label: 'Teammeeting', from: 'keine Teilnahme', to: 'Montag 09:00–10:00' },
-    { label: 'Min vor/nach Unterricht', from: '15', to: '10' },
+    { label: '+ Min vor/nach Unterricht', from: '15', to: '10' },
   ]);
   assert.deepEqual(describeVersionChanges(prev, prev), []);
 });

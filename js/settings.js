@@ -1,6 +1,6 @@
-import { LOCATIONS, WEEKDAY_LABELS, DEFAULT_PADDING_MINUTES, DEFAULT_TEAM_MEETING } from './constants.js?v=29';
-import { compareIso, firstOfMonth, todayIso } from './dateutil.js?v=29';
-import { allCourseIdsForLocationDay, coursesForLocationDay } from './data/schedules.js?v=29';
+import { LOCATIONS, WEEKDAY_LABELS, DEFAULT_PADDING_MINUTES, DEFAULT_TEAM_MEETING } from './constants.js?v=30';
+import { compareIso, firstOfMonth, todayIso } from './dateutil.js?v=30';
+import { allCourseIdsForLocationDay, coursesForLocationDay } from './data/schedules.js?v=30';
 
 export function emptyWeekdayAssignments() {
   /** @type {Record<string, { mode: 'none'|'full'|'partial', courseIds: string[], paddingByCourse: Record<string, number> }>} */
@@ -75,7 +75,7 @@ export function planVersionSave(versions, version, trackingStart, today = todayI
 
 function describeAssignment(asn, locationId, weekday) {
   if (!asn || asn.mode === 'none') return 'kein Einsatz';
-  const margin = (n) => (Number.isFinite(n) ? ` (${n} Min vor/nach)` : '');
+  const margin = (n) => (Number.isFinite(n) ? ` (+ ${n} Min vor/nach)` : '');
   if (asn.mode === 'full') return `ganzer Tag${margin(asn.paddingFullDay)}`;
   const times = coursesForLocationDay(locationId, weekday)
     .filter((c) => asn.courseIds.includes(c.id))
@@ -98,7 +98,7 @@ export function describeVersionChanges(prev, next) {
     }
   }
   rows.push({ label: 'Teammeeting', from: describeTeamMeeting(prev.teamMeeting), to: describeTeamMeeting(next.teamMeeting) });
-  rows.push({ label: 'Min vor/nach Unterricht', from: pad(prev), to: pad(next) });
+  rows.push({ label: '+ Min vor/nach Unterricht', from: pad(prev), to: pad(next) });
   return rows.filter((r) => r.from !== r.to);
 }
 

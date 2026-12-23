@@ -9,16 +9,16 @@ import {
   getAllDayEntries,
   requestPersistentStorage,
   saveMeta,
-} from './db.js?v=29';
-import { pickSettingsVersion } from './settings.js?v=29';
-import { todayIso, toIso, lastOfMonth, addDays, formatDateShortDE, isoWeekday, monthKey, parseIso } from './dateutil.js?v=29';
-import { WEEKDAY_SHORT } from './constants.js?v=29';
-import { collectUpcomingExtraShifts } from './timecalc.js?v=29';
-import { renderCalendar } from './views/calendar.js?v=29';
-import { renderSettings } from './views/settings.js?v=29';
-import { renderOverview } from './views/overview.js?v=29';
-import { shareBackupFile } from './backup.js?v=29';
-import { syncDeviceAlerts } from './notify.js?v=29';
+} from './db.js?v=30';
+import { pickSettingsVersion } from './settings.js?v=30';
+import { todayIso, toIso, lastOfMonth, addDays, formatDateShortDE, isoWeekday, monthKey, parseIso } from './dateutil.js?v=30';
+import { WEEKDAY_SHORT } from './constants.js?v=30';
+import { collectUpcomingExtraShifts } from './timecalc.js?v=30';
+import { renderCalendar } from './views/calendar.js?v=30';
+import { renderSettings } from './views/settings.js?v=30';
+import { renderOverview } from './views/overview.js?v=30';
+import { shareBackupFile } from './backup.js?v=30';
+import { syncDeviceAlerts } from './notify.js?v=30';
 
 const appEl = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -235,7 +235,7 @@ async function maybePromptMonthBackup({ meta, monthStatusMap, profile }) {
 
 async function boot() {
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=29', { updateViaCache: 'none' }).catch(() => undefined);
+    navigator.serviceWorker.register('./sw.js?v=30', { updateViaCache: 'none' }).catch(() => undefined);
   }
   await requestPersistentStorage();
   await ensureInitialized();

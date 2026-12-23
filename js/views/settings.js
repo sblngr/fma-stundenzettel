@@ -1,4 +1,4 @@
-import { LOCATIONS, WEEKDAY_LABELS, DEFAULT_PADDING_MINUTES } from '../constants.js?v=29';
+import { LOCATIONS, WEEKDAY_LABELS, DEFAULT_PADDING_MINUTES } from '../constants.js?v=30';
 import {
   earliestGueltigAb,
   needsGueltigAbPicker,
@@ -10,13 +10,13 @@ import {
   describeVersionChanges,
   freezePastQuotas,
   parsePadding,
-} from '../settings.js?v=29';
-import { addDays, formatDateShortDE, monthKey, todayIso } from '../dateutil.js?v=29';
-import { coursesForLocationDay } from '../data/schedules.js?v=29';
-import { SCHEDULE_VERSION } from '../data/schedules.js?v=29';
-import { saveProfile, saveSettingsVersion, deleteSettingsVersion } from '../db.js?v=29';
-import { shareBackupFile, summarizeBackup, parseBackupFile, restoreBackup } from '../backup.js?v=29';
-import { requestHintPermission } from '../notify.js?v=29';
+} from '../settings.js?v=30';
+import { addDays, formatDateShortDE, monthKey, todayIso } from '../dateutil.js?v=30';
+import { coursesForLocationDay } from '../data/schedules.js?v=30';
+import { SCHEDULE_VERSION } from '../data/schedules.js?v=30';
+import { saveProfile, saveSettingsVersion, deleteSettingsVersion } from '../db.js?v=30';
+import { shareBackupFile, summarizeBackup, parseBackupFile, restoreBackup } from '../backup.js?v=30';
+import { requestHintPermission } from '../notify.js?v=30';
 
 export async function renderSettings(root, ctx) {
   const profile = ctx.profile;
@@ -53,7 +53,7 @@ export async function renderSettings(root, ctx) {
       </div>
       <p class="summary-line">Nur wenn die App auf dem Home-Bildschirm liegt. Mitteilung und Zahl werden beim Öffnen der App aktualisiert, nicht bei geschlossener App. Ohne Netz funktioniert die App, sobald sie einmal geladen wurde.</p>
       <div class="field">
-        <label for="set-padding">Min vor/nach Unterricht</label>
+        <label for="set-padding">+ Min vor/nach Unterricht</label>
         <input id="set-padding" type="number" min="0" max="60" value="${settings.paddingMinutes ?? DEFAULT_PADDING_MINUTES}">
       </div>
     </div>
@@ -180,7 +180,7 @@ function renderWeekdayBlock(wd, label, settings) {
                     <input type="checkbox" id="full-${wd}-${loc.id}" data-asn-full ${fullDay ? 'checked' : ''}>
                     Ganzer Tag
                   </label>
-                  <label class="karenz-mini">Min vor/nach
+                  <label class="karenz-mini">+ Min vor/nach
                     <input type="number" data-asn-padding-full min="0" max="60" placeholder="${defaultPad}" value="${
                       a.paddingFullDay != null ? a.paddingFullDay : ''
                     }">
@@ -200,7 +200,7 @@ function renderWeekdayBlock(wd, label, settings) {
                       }>
                       <span class="course-text"><b>${c.start}–${c.end}</b>${escapeHtml(c.title)}</span>
                     </label>
-                    <label class="karenz-mini">Min vor/nach
+                    <label class="karenz-mini">+ Min vor/nach
                       <input type="number" data-asn-padding data-course="${c.id}" min="0" max="60" placeholder="${defaultPad}" value="${padAttr}">
                     </label>
                   </li>`;

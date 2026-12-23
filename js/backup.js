@@ -1,6 +1,6 @@
-import { APP_ID } from './constants.js?v=29';
-import { exportRawData, importRawData, getMeta, saveMeta } from './db.js?v=29';
-import { shareOrDownload } from './share.js?v=29';
+import { APP_ID } from './constants.js?v=30';
+import { exportRawData, importRawData, getMeta, saveMeta } from './db.js?v=30';
+import { shareOrDownload } from './share.js?v=30';
 
 const BACKUP_TYPE = `${APP_ID}-backup-v1`;
 
