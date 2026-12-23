@@ -1,7 +1,7 @@
-import { EMPLOYER, WEEKDAY_SHORT } from './constants.js?v=26';
-import { formatDateShortDE, parseIso } from './dateutil.js?v=26';
-import { computeDayBreakdown } from './timecalc.js?v=26';
-import { shareOrDownload } from './share.js?v=26';
+import { EMPLOYER, WEEKDAY_SHORT } from './constants.js?v=27';
+import { formatDateShortDE, parseIso } from './dateutil.js?v=27';
+import { computeDayBreakdown } from './timecalc.js?v=27';
+import { shareOrDownload } from './share.js?v=27';
 
 const PAGE_BOTTOM = 280;
 const CLOSING_HEIGHT = 74;

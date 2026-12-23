@@ -1,10 +1,10 @@
-import { LOCATIONS, MAX_EXTRA_TIMES, DEFAULT_PADDING_MINUTES } from '../constants.js?v=26';
-import { formatDateDE, todayIso } from '../dateutil.js?v=26';
-import { coursesForLocationDay } from '../data/schedules.js?v=26';
-import { dayAnnotation } from '../data/holidays.js?v=26';
-import { deleteDayEntry, saveDayEntry } from '../db.js?v=26';
-import { assignmentForDay, parsePadding } from '../settings.js?v=26';
-import { computeDayBreakdown, dayHints, isValidExtra, pruneDayEntry, resolveDayState } from '../timecalc.js?v=26';
+import { LOCATIONS, MAX_EXTRA_TIMES, DEFAULT_PADDING_MINUTES } from '../constants.js?v=27';
+import { formatDateDE, todayIso } from '../dateutil.js?v=27';
+import { coursesForLocationDay } from '../data/schedules.js?v=27';
+import { dayAnnotation } from '../data/holidays.js?v=27';
+import { deleteDayEntry, saveDayEntry } from '../db.js?v=27';
+import { assignmentForDay, parsePadding } from '../settings.js?v=27';
+import { computeDayBreakdown, dayHints, isValidExtra, pruneDayEntry, resolveDayState } from '../timecalc.js?v=27';
 
 export function renderCalendar(root, ctx) {
   const iso = ctx.routeDate || todayIso();

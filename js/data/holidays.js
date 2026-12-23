@@ -1,4 +1,4 @@
-import { compareIso, parseIso, toIso } from '../dateutil.js?v=26';
+import { compareIso, parseIso, toIso } from '../dateutil.js?v=27';
 
 /** Schulferien Bayern (BayMBl. Nr. 747, Schuljahre 2024/25–2029/30) */
 export const SCHOOL_VACATION_RANGES = [

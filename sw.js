@@ -1,35 +1,50 @@
-const CACHE = 'fma-stundenzettel-v26';
+const CACHE = 'fma-stundenzettel-v27';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css',
+  './styles.css?v=27',
   './manifest.webmanifest',
   './fonts/inter-latin.woff2',
   './icons/icon-180.png',
   './icons/icon-512.png',
-  './js/app.js',
-  './js/constants.js',
-  './js/dateutil.js',
-  './js/db.js',
-  './js/settings.js',
-  './js/timecalc.js',
-  './js/pdf.js',
-  './js/backup.js',
-  './js/share.js',
-  './js/notify.js',
-  './js/data/schedules.js',
-  './js/data/holidays.js',
-  './js/views/calendar.js',
-  './js/views/settings.js',
-  './js/views/overview.js',
+  './icons/icon-180.png?v=27',
+  './icons/icon-512.png?v=27',
+  './js/app.js?v=27',
+  './js/constants.js?v=27',
+  './js/dateutil.js?v=27',
+  './js/db.js?v=27',
+  './js/settings.js?v=27',
+  './js/timecalc.js?v=27',
+  './js/pdf.js?v=27',
+  './js/backup.js?v=27',
+  './js/share.js?v=27',
+  './js/notify.js?v=27',
+  './js/data/schedules.js?v=27',
+  './js/data/holidays.js?v=27',
+  './js/views/calendar.js?v=27',
+  './js/views/settings.js?v=27',
+  './js/views/overview.js?v=27',
   './vendor/jspdf.umd.min.js',
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(ASSETS.map((url) => new Request(url, { cache: 'reload' }))).catch(() => undefined)),
+    caches.open(CACHE).then(async (cache) => {
+      const misses = [];
+      await Promise.all(
+        ASSETS.map(async (url) => {
+          const res = await fetch(url, { cache: 'reload' });
+          if (!res.ok) {
+            misses.push(url);
+            return;
+          }
+          await cache.put(url, res);
+        }),
+      );
+      if (misses.length) throw new Error(`Offline-Cache unvollständig: ${misses.join(', ')}`);
+      await self.skipWaiting();
+    }),
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
@@ -60,14 +75,29 @@ self.addEventListener('notificationclick', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith('/sw.js')) return;
+
   event.respondWith(
-    fetch(event.request, { cache: 'no-cache' })
+    fetch(req, { cache: 'no-cache' })
       .then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((cache) => cache.put(event.request, copy)).catch(() => {});
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => {});
+        }
         return res;
       })
-      .catch(() => caches.match(event.request, { ignoreSearch: true }).then((cached) => cached || caches.match('./index.html'))),
+      .catch(async () => {
+        const cached =
+          (await caches.match(req)) || (await caches.match(req, { ignoreSearch: true }));
+        if (cached) return cached;
+        if (req.mode === 'navigate' || req.destination === 'document') {
+          return (await caches.match('./index.html')) || (await caches.match('./'));
+        }
+        return Response.error();
+      }),
   );
 });

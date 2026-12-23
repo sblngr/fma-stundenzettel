@@ -1,4 +1,4 @@
-import { LOCATIONS, WEEKDAY_LABELS, DEFAULT_PADDING_MINUTES } from '../constants.js?v=26';
+import { LOCATIONS, WEEKDAY_LABELS, DEFAULT_PADDING_MINUTES } from '../constants.js?v=27';
 import {
   earliestGueltigAb,
   needsGueltigAbPicker,
@@ -10,13 +10,13 @@ import {
   describeVersionChanges,
   freezePastQuotas,
   parsePadding,
-} from '../settings.js?v=26';
-import { addDays, formatDateShortDE, monthKey, todayIso } from '../dateutil.js?v=26';
-import { coursesForLocationDay } from '../data/schedules.js?v=26';
-import { SCHEDULE_VERSION } from '../data/schedules.js?v=26';
-import { saveProfile, saveSettingsVersion, deleteSettingsVersion } from '../db.js?v=26';
-import { shareBackupFile, summarizeBackup, parseBackupFile, restoreBackup } from '../backup.js?v=26';
-import { requestHintPermission } from '../notify.js?v=26';
+} from '../settings.js?v=27';
+import { addDays, formatDateShortDE, monthKey, todayIso } from '../dateutil.js?v=27';
+import { coursesForLocationDay } from '../data/schedules.js?v=27';
+import { SCHEDULE_VERSION } from '../data/schedules.js?v=27';
+import { saveProfile, saveSettingsVersion, deleteSettingsVersion } from '../db.js?v=27';
+import { shareBackupFile, summarizeBackup, parseBackupFile, restoreBackup } from '../backup.js?v=27';
+import { requestHintPermission } from '../notify.js?v=27';
 
 export async function renderSettings(root, ctx) {
   const profile = ctx.profile;
@@ -48,7 +48,7 @@ export async function renderSettings(root, ctx) {
         <label for="set-hint">Sperrbildschirm und Zahl am Home-Bildschirm-Icon</label>
         <input type="checkbox" id="set-hint" ${profile.hintEnabled ? 'checked' : ''}>
       </div>
-      <p class="summary-line">Nur wenn die App auf dem Home-Bildschirm liegt. Mitteilung und Zahl werden beim Öffnen der App aktualisiert, nicht bei geschlossener App.</p>
+      <p class="summary-line">Nur wenn die App auf dem Home-Bildschirm liegt. Mitteilung und Zahl werden beim Öffnen der App aktualisiert, nicht bei geschlossener App. Ohne Netz funktioniert die App, sobald sie einmal geladen wurde.</p>
       <div class="field">
         <label for="set-padding">Karenz vor/nach Unterricht (Minuten)</label>
         <input id="set-padding" type="number" min="0" max="60" value="${settings.paddingMinutes ?? DEFAULT_PADDING_MINUTES}">

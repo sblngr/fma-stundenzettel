@@ -3,6 +3,7 @@
   "short_name": "Stundenzettel",
   "description": "Arbeitszeiterfassung für First Martial Arts – nur auf diesem Gerät.",
   "lang": "de",
+  "id": "./",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

@@ -17,7 +17,12 @@ function edit(file, fn) {
 }
 
 edit(join(root, 'index.html'), (s) => s.replace(/\?v=\d+/g, `?v=${version}`));
-edit(join(root, 'sw.js'), (s) => s.replace(/fma-stundenzettel-v\d+/, `fma-stundenzettel-v${version}`));
+edit(join(root, 'sw.js'), (s) =>
+  s
+    .replace(/fma-stundenzettel-v\d+/, `fma-stundenzettel-v${version}`)
+    .replace(/\?v=\d+/g, `?v=${version}`),
+);
+edit(join(root, 'js/app.js'), (s) => s.replace(/sw\.js(\?v=\d+)?/g, `sw.js?v=${version}`));
 for (const name of readdirSync(join(root, 'js'), { recursive: true })) {
   if (!name.endsWith('.js')) continue;
   edit(join(root, 'js', name), (s) =>

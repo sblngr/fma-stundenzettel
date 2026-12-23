@@ -1,4 +1,4 @@
-import { WEEKDAY_SHORT } from '../constants.js?v=26';
+import { WEEKDAY_SHORT } from '../constants.js?v=27';
 import {
   addDays,
   compareIso,
@@ -10,17 +10,17 @@ import {
   parseIso,
   todayIso,
   yearFromIso,
-} from '../dateutil.js?v=26';
-import { vacationQuota } from '../settings.js?v=26';
-import { computeDayBreakdown, dayHints } from '../timecalc.js?v=26';
+} from '../dateutil.js?v=27';
+import { vacationQuota } from '../settings.js?v=27';
+import { computeDayBreakdown, dayHints } from '../timecalc.js?v=27';
 import {
   buildTimesheetPdf,
   openPdfPreview,
   rowsForPeriod,
   sharePdf,
-} from '../pdf.js?v=26';
-import { saveMonthStatus, getMonthStatus } from '../db.js?v=26';
-import { shareBackupFile } from '../backup.js?v=26';
+} from '../pdf.js?v=27';
+import { saveMonthStatus, getMonthStatus } from '../db.js?v=27';
+import { shareBackupFile } from '../backup.js?v=27';
 
 const LOC_ABBR = {
   germering: 'GER',

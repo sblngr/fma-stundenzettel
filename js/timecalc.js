@@ -1,20 +1,20 @@
-import { LOCATIONS } from './constants.js?v=26';
+import { LOCATIONS } from './constants.js?v=27';
 import {
   addDays,
   compareIso,
   durationHours,
   minutesFromTime,
   timeFromMinutes,
-} from './dateutil.js?v=26';
-import { getCourseById, allCourseIdsForLocationDay } from './data/schedules.js?v=26';
-import * as holidays from './data/holidays.js?v=26';
+} from './dateutil.js?v=27';
+import { getCourseById, allCourseIdsForLocationDay } from './data/schedules.js?v=27';
+import * as holidays from './data/holidays.js?v=27';
 import {
   assignmentForDay,
   isRegularTrainingDay,
   pickSettingsVersion,
   standardLocationState,
   standardTeamMeeting,
-} from './settings.js?v=26';
+} from './settings.js?v=27';
 
 /**
  * @typedef {{ id: string, locationId: string, weekday: number, start: string, end: string, title: string }} Course
