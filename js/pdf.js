@@ -1,7 +1,7 @@
-import { EMPLOYER, WEEKDAY_SHORT } from './constants.js?v=27';
-import { formatDateShortDE, parseIso } from './dateutil.js?v=27';
-import { computeDayBreakdown } from './timecalc.js?v=27';
-import { shareOrDownload } from './share.js?v=27';
+import { EMPLOYER, WEEKDAY_SHORT } from './constants.js?v=28';
+import { formatDateShortDE, parseIso } from './dateutil.js?v=28';
+import { computeDayBreakdown } from './timecalc.js?v=28';
+import { shareOrDownload } from './share.js?v=28';
 
 const PAGE_BOTTOM = 280;
 const CLOSING_HEIGHT = 74;
@@ -118,13 +118,7 @@ export function buildTimesheetPdf({
   signLine('Ort, Datum:');
   y += 17;
   signLine('Unterschrift Arbeitnehmer/in:');
-  if (signatureDataUrl) {
-    try {
-      doc.addImage(signatureDataUrl, 'PNG', lineStart, y - 14, 50, 15);
-    } catch {
-      /* ohne Unterschrift ausgeben */
-    }
-  }
+  doc.addImage(signatureDataUrl, 'PNG', lineStart, y - 14, 50, 15);
   y += 14;
   signLine('Unterschrift Arbeitgeber:');
 

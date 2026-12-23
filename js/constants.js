@@ -37,3 +37,4 @@ export const DEFAULT_TEAM_MEETING = {
 };
 
 export const MAX_EXTRA_TIMES = 3;
+export const EXTRA_LABEL = 'Unterrichtsfreie Arbeitszeit';

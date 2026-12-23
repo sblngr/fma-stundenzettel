@@ -1,6 +1,6 @@
-import { LOCATIONS, WEEKDAY_LABELS, DEFAULT_PADDING_MINUTES, DEFAULT_TEAM_MEETING } from './constants.js?v=27';
-import { compareIso, firstOfMonth, todayIso } from './dateutil.js?v=27';
-import { allCourseIdsForLocationDay, coursesForLocationDay } from './data/schedules.js?v=27';
+import { LOCATIONS, WEEKDAY_LABELS, DEFAULT_PADDING_MINUTES, DEFAULT_TEAM_MEETING } from './constants.js?v=28';
+import { compareIso, firstOfMonth, todayIso } from './dateutil.js?v=28';
+import { allCourseIdsForLocationDay, coursesForLocationDay } from './data/schedules.js?v=28';
 
 export function emptyWeekdayAssignments() {
   /** @type {Record<string, { mode: 'none'|'full'|'partial', courseIds: string[], paddingByCourse: Record<string, number> }>} */
@@ -75,11 +75,11 @@ export function planVersionSave(versions, version, trackingStart, today = todayI
 
 function describeAssignment(asn, locationId, weekday) {
   if (!asn || asn.mode === 'none') return 'kein Einsatz';
-  const karenz = (n) => (Number.isFinite(n) ? ` (Karenz ${n} Min.)` : '');
-  if (asn.mode === 'full') return `ganzer Tag${karenz(asn.paddingFullDay)}`;
+  const margin = (n) => (Number.isFinite(n) ? ` (${n} Min vor/nach)` : '');
+  if (asn.mode === 'full') return `ganzer Tag${margin(asn.paddingFullDay)}`;
   const times = coursesForLocationDay(locationId, weekday)
     .filter((c) => asn.courseIds.includes(c.id))
-    .map((c) => `${c.start}–${c.end}${karenz(asn.paddingByCourse?.[c.id])}`);
+    .map((c) => `${c.start}–${c.end}${margin(asn.paddingByCourse?.[c.id])}`);
   return times.join(', ') || 'keine Stunden gewählt';
 }
 
@@ -89,7 +89,7 @@ function describeTeamMeeting(tm) {
 
 /** Lesbare Unterschiede zwischen zwei Ständen, z. B. für geplante Änderungen. */
 export function describeVersionChanges(prev, next) {
-  const pad = (v) => `${v.paddingMinutes ?? DEFAULT_PADDING_MINUTES} Min.`;
+  const pad = (v) => String(v.paddingMinutes ?? DEFAULT_PADDING_MINUTES);
   const rows = [];
   for (let wd = 1; wd <= 7; wd += 1) {
     for (const loc of LOCATIONS) {
@@ -98,7 +98,7 @@ export function describeVersionChanges(prev, next) {
     }
   }
   rows.push({ label: 'Teammeeting', from: describeTeamMeeting(prev.teamMeeting), to: describeTeamMeeting(next.teamMeeting) });
-  rows.push({ label: 'Karenz allgemein', from: pad(prev), to: pad(next) });
+  rows.push({ label: 'Min vor/nach Unterricht', from: pad(prev), to: pad(next) });
   return rows.filter((r) => r.from !== r.to);
 }
 

@@ -1,4 +1,4 @@
-import { LOCATIONS, WEEKDAY_LABELS, DEFAULT_PADDING_MINUTES } from '../constants.js?v=27';
+import { LOCATIONS, WEEKDAY_LABELS, DEFAULT_PADDING_MINUTES } from '../constants.js?v=28';
 import {
   earliestGueltigAb,
   needsGueltigAbPicker,
@@ -10,13 +10,13 @@ import {
   describeVersionChanges,
   freezePastQuotas,
   parsePadding,
-} from '../settings.js?v=27';
-import { addDays, formatDateShortDE, monthKey, todayIso } from '../dateutil.js?v=27';
-import { coursesForLocationDay } from '../data/schedules.js?v=27';
-import { SCHEDULE_VERSION } from '../data/schedules.js?v=27';
-import { saveProfile, saveSettingsVersion, deleteSettingsVersion } from '../db.js?v=27';
-import { shareBackupFile, summarizeBackup, parseBackupFile, restoreBackup } from '../backup.js?v=27';
-import { requestHintPermission } from '../notify.js?v=27';
+} from '../settings.js?v=28';
+import { addDays, formatDateShortDE, monthKey, todayIso } from '../dateutil.js?v=28';
+import { coursesForLocationDay } from '../data/schedules.js?v=28';
+import { SCHEDULE_VERSION } from '../data/schedules.js?v=28';
+import { saveProfile, saveSettingsVersion, deleteSettingsVersion } from '../db.js?v=28';
+import { shareBackupFile, summarizeBackup, parseBackupFile, restoreBackup } from '../backup.js?v=28';
+import { requestHintPermission } from '../notify.js?v=28';
 
 export async function renderSettings(root, ctx) {
   const profile = ctx.profile;
@@ -29,7 +29,10 @@ export async function renderSettings(root, ctx) {
     .sort();
 
   root.innerHTML = `
-    <div class="hero"><h1>Einstellungen</h1></div>
+    <div class="hero">
+      <h1>Einstellungen</h1>
+      <p class="day-hint">Änderungen werden erst wirksam, wenn du sie unten mit „Einstellungen speichern“ gespeichert hast.</p>
+    </div>
     <div id="settings-form">
     <div class="card">
       <div class="field"><label for="set-name">Name</label>
@@ -50,7 +53,7 @@ export async function renderSettings(root, ctx) {
       </div>
       <p class="summary-line">Nur wenn die App auf dem Home-Bildschirm liegt. Mitteilung und Zahl werden beim Öffnen der App aktualisiert, nicht bei geschlossener App. Ohne Netz funktioniert die App, sobald sie einmal geladen wurde.</p>
       <div class="field">
-        <label for="set-padding">Karenz vor/nach Unterricht (Minuten)</label>
+        <label for="set-padding">Min vor/nach Unterricht</label>
         <input id="set-padding" type="number" min="0" max="60" value="${settings.paddingMinutes ?? DEFAULT_PADDING_MINUTES}">
       </div>
     </div>
@@ -177,7 +180,7 @@ function renderWeekdayBlock(wd, label, settings) {
                     <input type="checkbox" id="full-${wd}-${loc.id}" data-asn-full ${fullDay ? 'checked' : ''}>
                     Ganzer Tag
                   </label>
-                  <label class="karenz-mini">Karenz
+                  <label class="karenz-mini">Min vor/nach
                     <input type="number" data-asn-padding-full min="0" max="60" placeholder="${defaultPad}" value="${
                       a.paddingFullDay != null ? a.paddingFullDay : ''
                     }">
@@ -197,7 +200,7 @@ function renderWeekdayBlock(wd, label, settings) {
                       }>
                       <span class="course-text"><b>${c.start}–${c.end}</b>${escapeHtml(c.title)}</span>
                     </label>
-                    <label class="karenz-mini">Karenz
+                    <label class="karenz-mini">Min vor/nach
                       <input type="number" data-asn-padding data-course="${c.id}" min="0" max="60" placeholder="${defaultPad}" value="${padAttr}">
                     </label>
                   </li>`;

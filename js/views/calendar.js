@@ -1,10 +1,13 @@
-import { LOCATIONS, MAX_EXTRA_TIMES, DEFAULT_PADDING_MINUTES } from '../constants.js?v=27';
-import { formatDateDE, todayIso } from '../dateutil.js?v=27';
-import { coursesForLocationDay } from '../data/schedules.js?v=27';
-import { dayAnnotation } from '../data/holidays.js?v=27';
-import { deleteDayEntry, saveDayEntry } from '../db.js?v=27';
-import { assignmentForDay, parsePadding } from '../settings.js?v=27';
-import { computeDayBreakdown, dayHints, isValidExtra, pruneDayEntry, resolveDayState } from '../timecalc.js?v=27';
+import { EXTRA_LABEL, LOCATIONS, MAX_EXTRA_TIMES, DEFAULT_PADDING_MINUTES } from '../constants.js?v=28';
+import { formatDateDE, todayIso } from '../dateutil.js?v=28';
+import { coursesForLocationDay } from '../data/schedules.js?v=28';
+import { dayAnnotation } from '../data/holidays.js?v=28';
+import { deleteDayEntry, saveDayEntry } from '../db.js?v=28';
+import { assignmentForDay, parsePadding } from '../settings.js?v=28';
+import { computeDayBreakdown, dayHints, isValidExtra, pruneDayEntry, resolveDayState } from '../timecalc.js?v=28';
+
+const PENCIL =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19z"/><path d="M14 6.5l3.5 3.5"/></svg>';
 
 export function renderCalendar(root, ctx) {
   const iso = ctx.routeDate || todayIso();
@@ -28,7 +31,7 @@ export function renderCalendar(root, ctx) {
   <p class="day-hint" data-day-hint role="status" ${dayHints(bd).length ? '' : 'hidden'}>${dayHints(bd).join(' ')}</p>
   ${ann ? `<p class="pill">${ann.label}</p>` : ''}
   </div>
-  ${renderLocations(iso, state)}
+  ${renderLocations(iso, state, resolveDayState(iso, ctx.settingsVersions, null))}
   ${renderTeamMeeting(state)}
   ${renderExtraTimes(ctx.dayEntry?.extraTimes)}
   <div class="card">
@@ -44,18 +47,34 @@ export function renderCalendar(root, ctx) {
   bindCalendar(root, ctx, iso);
 }
 
-function renderLocations(iso, state) {
+/**
+ * Minuten vor/nach als Text mit Stift; das Feld erscheint erst beim Bearbeiten.
+ * Leer bedeutet im Feld: Es gilt der allgemeine Wert aus den Einstellungen.
+ */
+function paddingHtml(attrs, value, std, general) {
+  const fallback = std ?? general;
+  return `
+              <div class="pad-edit" data-pad>
+                <button type="button" class="pad-show" data-pad-open aria-label="Minuten vor und nach dem Unterricht ändern">
+                  <span><span data-pad-text>${value ?? fallback}</span> Min vor/nach</span>${PENCIL}
+                </button>
+                <label class="karenz-mini" hidden>Min vor/nach
+                  <input type="number" inputmode="numeric" ${attrs} min="0" max="60" data-std="${std ?? ''}" data-fallback="${fallback}" value="${value ?? ''}">
+                </label>
+              </div>`;
+}
+
+function renderLocations(iso, state, stdState) {
   const wd = new Date(iso + 'T12:00:00').getDay();
   const isoWd = wd === 0 ? 7 : wd;
   const defaultPad = state.padding ?? DEFAULT_PADDING_MINUTES;
   return LOCATIONS.map((loc) => {
     const ls = state.locations[loc.id];
+    const std = stdState.locations[loc.id];
     const courses = coursesForLocationDay(loc.id, isoWd);
     const active = !!ls.active && ls.mode !== 'none';
     const fullDay = active && ls.mode === 'full';
     const inactiveClass = active ? '' : ' inactive';
-    const fullPad =
-      ls.paddingFullDay != null && Number.isFinite(ls.paddingFullDay) ? String(ls.paddingFullDay) : '';
     return `
       <section class="card${inactiveClass}" data-location="${loc.id}">
         <div class="switch">
@@ -71,26 +90,20 @@ function renderLocations(iso, state) {
                 <input type="checkbox" data-asn-full ${fullDay ? 'checked' : ''}>
                 Ganzer Tag
               </label>
-              <label class="karenz-mini">Karenz
-                <input type="number" data-day-padding-full min="0" max="60" placeholder="${defaultPad}" value="${fullPad}">
-              </label>
+              ${paddingHtml('data-day-padding-full', ls.paddingFullDay, std.paddingFullDay, defaultPad)}
             </li>
           </ul>
           <ul class="course-list" data-hour-table ${fullDay ? 'hidden' : ''}>
             ${courses
               .map((c) => {
                 const checked = !fullDay && (ls.courseIds ?? []).includes(c.id);
-                const padVal = ls.paddingByCourse?.[c.id];
-                const padAttr = padVal != null ? String(padVal) : '';
                 return `
             <li>
               <label class="course-pick">
                 <input type="checkbox" data-course="${c.id}" ${checked ? 'checked' : ''}>
                 <span class="course-text"><b>${c.start}–${c.end}</b>${escapeHtml(c.title)}</span>
               </label>
-              <label class="karenz-mini">Karenz
-                <input type="number" data-day-padding data-course="${c.id}" min="0" max="60" placeholder="${defaultPad}" value="${padAttr}">
-              </label>
+              ${paddingHtml(`data-day-padding data-course="${c.id}"`, ls.paddingByCourse?.[c.id], std.paddingByCourse?.[c.id], defaultPad)}
             </li>`;
               })
               .join('')}
@@ -106,10 +119,19 @@ function renderTeamMeeting(state) {
   const tm = state.teamMeeting;
   if (!tm.scheduled && !tm.active) return '';
   return `
-    <div class="card">
+    <div class="card" id="tm-card">
       <div class="switch">
-        <label class="card-title" for="day-tm">Teammeeting<small>${tm.start}–${tm.end}</small></label>
+        <label class="card-title" for="day-tm">Teammeeting</label>
         <input type="checkbox" id="day-tm" data-field="teamMeeting" ${tm.active ? 'checked' : ''}>
+      </div>
+      <div data-tm-fields ${tm.active ? '' : 'hidden'}>
+        <div class="row">
+          <div class="field"><label for="day-tm-start">Beginn</label>
+          <input type="time" id="day-tm-start" value="${tm.start}"></div>
+          <div class="field"><label for="day-tm-end">Ende</label>
+          <input type="time" id="day-tm-end" value="${tm.end}"></div>
+        </div>
+        <p class="field-error" data-tm-error role="status" hidden></p>
       </div>
     </div>`;
 }
@@ -139,8 +161,8 @@ function renderExtraTimes(times) {
   return `
     <div class="card" id="extra-card">
       <div class="card-header">
-        <strong>Zusätzliche Zeit</strong>
-        <button type="button" class="btn extra-add" data-extra-add ${canAdd ? '' : 'disabled'} aria-label="Zusätzliche Zeit hinzufügen">+</button>
+        <strong>${EXTRA_LABEL}</strong>
+        <button type="button" class="btn extra-add" data-extra-add ${canAdd ? '' : 'disabled'} aria-label="${EXTRA_LABEL} hinzufügen">+</button>
       </div>
       <div data-extra-list>${filled.map((t) => extraSlotHtml(t)).join('')}</div>
     </div>`;
@@ -181,15 +203,65 @@ function bindCalendar(root, ctx, iso) {
     section.querySelectorAll('[data-course]').forEach((cb) => {
       cb.addEventListener('change', persist);
     });
-    section.querySelectorAll('[data-day-padding], [data-day-padding-full]').forEach((inp) => {
-      inp.addEventListener('change', () => {
-        inp.value = parsePadding(inp.value) ?? '';
-        persist();
-      });
-    });
+    section.querySelectorAll('[data-pad]').forEach((box) => bindPadding(box, persist));
   });
 
+  bindTeamMeeting(root, ctx, iso, persist);
+
   bindExtraCard(root, persist);
+}
+
+function bindPadding(box, persist) {
+  const open = box.querySelector('[data-pad-open]');
+  const label = box.querySelector('label');
+  const inp = box.querySelector('input');
+  const fallback = Number(inp.dataset.fallback);
+  const current = () => parsePadding(inp.value) ?? fallback;
+  open.addEventListener('click', () => {
+    inp.value = current();
+    open.hidden = true;
+    label.hidden = false;
+    inp.focus();
+    inp.select();
+  });
+  // Schon beim Tippen sichern: iOS verlässt das Feld beim Antippen eines Menüpunkts nicht
+  inp.addEventListener('input', persist);
+  inp.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') inp.blur();
+  });
+  inp.addEventListener('blur', () => {
+    const n = current();
+    // Unveränderte Werte nicht am Tag festschreiben, sonst folgen sie den Einstellungen nicht mehr
+    inp.value = n === fallback ? inp.dataset.std : n;
+    box.querySelector('[data-pad-text]').textContent = n;
+    label.hidden = true;
+    open.hidden = false;
+    persist();
+  });
+}
+
+function readTeamMeetingTime(root) {
+  return {
+    start: root.querySelector('#day-tm-start')?.value || '',
+    end: root.querySelector('#day-tm-end')?.value || '',
+  };
+}
+
+function bindTeamMeeting(root, ctx, iso, persist) {
+  const card = root.querySelector('#tm-card');
+  if (!card) return;
+  const std = resolveDayState(iso, ctx.settingsVersions, null).teamMeeting;
+  card.querySelector('#day-tm').addEventListener('change', (e) => {
+    card.querySelector('[data-tm-fields]').hidden = !e.target.checked;
+  });
+  card.querySelectorAll('input[type="time"]').forEach((inp) => {
+    inp.addEventListener('change', () => {
+      const error = card.querySelector('[data-tm-error]');
+      error.hidden = isValidExtra(readTeamMeetingTime(root));
+      error.textContent = `Das Ende muss nach dem Beginn liegen. Bis dahin zählt ${std.start}–${std.end}.`;
+      persist();
+    });
+  });
 }
 
 function bindExtraCard(root, persist) {
@@ -240,6 +312,8 @@ async function persistDay(root, ctx, iso) {
   if (pruned) await saveDayEntry(pruned);
   else await deleteDayEntry(iso);
   const fresh = await ctx.reload(false);
+  // Inzwischen wurde ein anderer Tag geöffnet, dessen Summe hier nicht überschrieben werden darf
+  if (fresh.routeDate !== iso) return;
   const bd = computeDayBreakdown(iso, fresh.settingsVersions, fresh.dayEntry);
   const hint = root.querySelector('[data-day-hint]');
   if (hint) {
@@ -309,10 +383,14 @@ function collectEntry(root, iso, ctx) {
   const note = root.querySelector('#day-note')?.value ?? '';
   const tmEl = root.querySelector('[data-field="teamMeeting"]');
   let teamMeetingOverride;
+  let teamMeetingTime;
   if (tmEl) {
     const want = tmEl.checked;
     const std = base.teamMeeting.active;
     if (want !== std) teamMeetingOverride = want;
+    const time = readTeamMeetingTime(root);
+    const changed = time.start !== base.teamMeeting.start || time.end !== base.teamMeeting.end;
+    if (want && changed && isValidExtra(time)) teamMeetingTime = time;
   }
 
   const extraTimes = [];
@@ -326,6 +404,7 @@ function collectEntry(root, iso, ctx) {
   if (sick) entry.sick = true;
   if (note.trim()) entry.note = note.trim();
   if (teamMeetingOverride !== undefined) entry.teamMeetingOverride = teamMeetingOverride;
+  if (teamMeetingTime) entry.teamMeetingTime = teamMeetingTime;
   if (extraTimes.some((e) => e.start || e.end || e.note)) entry.extraTimes = extraTimes;
 
   return entry;

@@ -16,6 +16,7 @@ import {
   computeDayBreakdown,
   dayHints,
   collectUpcomingExtraShifts,
+  pruneDayEntry,
 } from '../js/timecalc.js';
 import { allCourseIdsForLocationDay, coursesForLocationDay, getCourseById } from '../js/data/schedules.js';
 
@@ -176,10 +177,26 @@ test('Geplante Änderungen werden als Unterschiede beschrieben', () => {
   next.assignments[2].groebenzell.mode = 'full';
   next.teamMeeting = { enabled: true, weekday: 1, start: '09:00', end: '10:00' };
   assert.deepEqual(describeVersionChanges(prev, next), [
-    { label: 'Montag, Germering', from: 'kein Einsatz', to: `${first.start}–${first.end} (Karenz 5 Min.)` },
+    { label: 'Montag, Germering', from: 'kein Einsatz', to: `${first.start}–${first.end} (5 Min vor/nach)` },
     { label: 'Dienstag, Gröbenzell', from: 'kein Einsatz', to: 'ganzer Tag' },
     { label: 'Teammeeting', from: 'keine Teilnahme', to: 'Montag 09:00–10:00' },
-    { label: 'Karenz allgemein', from: '15 Min.', to: '10 Min.' },
+    { label: 'Min vor/nach Unterricht', from: '15', to: '10' },
   ]);
   assert.deepEqual(describeVersionChanges(prev, prev), []);
+});
+
+test('Teammeeting: abweichende Dauer am Tag zählt, ungültige oder gleiche Zeiten nicht', () => {
+  const v = createSettingsVersion('2026-01-01', {
+    teamMeeting: { enabled: true, weekday: 1, start: '09:00', end: '10:00' },
+  });
+  const day = '2026-03-16';
+  const entry = (start, end) => ({ date: day, teamMeetingTime: { start, end } });
+  const hours = (e) => computeDayBreakdown(day, [v], e).totalWorkedHours;
+  assert.equal(hours(null), 1);
+  assert.equal(hours(entry('09:00', '10:30')), 1.5);
+  assert.equal(hours(entry('09:15', '09:45')), 0.5);
+  assert.equal(hours(entry('11:00', '10:00')), 1);
+  assert.ok(pruneDayEntry(day, [v], entry('09:00', '10:30')));
+  assert.equal(pruneDayEntry(day, [v], entry('09:00', '10:00')), null);
+  assert.equal(collectUpcomingExtraShifts([v], new Map([[day, entry('09:00', '10:30')]]), day, day).length, 0);
 });

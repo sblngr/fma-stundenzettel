@@ -1,4 +1,4 @@
-import { WEEKDAY_SHORT } from '../constants.js?v=27';
+import { EXTRA_LABEL, WEEKDAY_SHORT } from '../constants.js?v=28';
 import {
   addDays,
   compareIso,
@@ -10,17 +10,17 @@ import {
   parseIso,
   todayIso,
   yearFromIso,
-} from '../dateutil.js?v=27';
-import { vacationQuota } from '../settings.js?v=27';
-import { computeDayBreakdown, dayHints } from '../timecalc.js?v=27';
+} from '../dateutil.js?v=28';
+import { vacationQuota } from '../settings.js?v=28';
+import { computeDayBreakdown, dayHints } from '../timecalc.js?v=28';
 import {
   buildTimesheetPdf,
   openPdfPreview,
   rowsForPeriod,
   sharePdf,
-} from '../pdf.js?v=27';
-import { saveMonthStatus, getMonthStatus } from '../db.js?v=27';
-import { shareBackupFile } from '../backup.js?v=27';
+} from '../pdf.js?v=28';
+import { saveMonthStatus, getMonthStatus } from '../db.js?v=28';
+import { shareBackupFile } from '../backup.js?v=28';
 
 const LOC_ABBR = {
   germering: 'GER',
@@ -119,14 +119,21 @@ function bindPdfForm(root, ctx) {
         ·
         <button type="button" class="linkish" data-preset="monthend">Bis Ende des Monats</button>
       </p>
-      <label>Unterschrift (optional)</label>
+      <label>Unterschrift (Pflichtfeld)</label>
       <canvas class="sig" id="sig-canvas" width="400" height="120"></canvas>
+      <p class="field-error" id="sig-error" role="alert" hidden>Bitte zuerst unterschreiben. Ohne Unterschrift wird kein Stundenzettel erstellt.</p>
       <button type="button" class="btn ghost btn-block" id="sig-clear">Unterschrift löschen</button>
       <button type="button" class="btn btn-block" id="pdf-create">Erstellen und teilen</button>
   `;
 
   const canvas = root.querySelector('#sig-canvas');
   initSignature(canvas);
+  const sigError = root.querySelector('#sig-error');
+  for (const type of ['mousedown', 'touchstart']) {
+    canvas.addEventListener(type, () => {
+      sigError.hidden = true;
+    }, { passive: true });
+  }
 
   const snapPdfRange = (iso) => {
     const first = `${monthKey(iso || todayIso())}-01`;
@@ -151,6 +158,11 @@ function bindPdfForm(root, ctx) {
   });
 
   root.querySelector('#pdf-create')?.addEventListener('click', async () => {
+    if (isCanvasBlank(canvas)) {
+      sigError.hidden = false;
+      canvas.scrollIntoView({ block: 'center' });
+      return;
+    }
     const rawStart = root.querySelector('#pdf-start').value || todayIso();
     const startIso = `${monthKey(rawStart)}-01`;
     const monthLast = lastOfMonth(startIso);
@@ -163,8 +175,6 @@ function bindPdfForm(root, ctx) {
       ctx.settingsVersions,
       ctx.dayEntriesMap,
     );
-    const sig = canvas.toDataURL('image/png');
-    const hasSig = !isCanvasBlank(canvas);
     const doc = buildTimesheetPdf({
       employeeName: ctx.profile.name,
       monthLabel: monthKey(startIso),
@@ -174,7 +184,7 @@ function bindPdfForm(root, ctx) {
       sumWorked,
       sumVacation,
       sumSick,
-      signatureDataUrl: hasSig ? sig : null,
+      signatureDataUrl: canvas.toDataURL('image/png'),
     });
     openPdfPreview(doc);
     await sharePdf(doc, `Stundenzettel-${monthKey(startIso)}.pdf`);
@@ -335,9 +345,9 @@ function breakdownDisplay(bd) {
     } else if (b.kind === 'meeting') {
       timeLines.push({ abbr: 'TM', start: b.start, end: b.end });
     } else if (b.kind === 'extra') {
-      timeLines.push({ abbr: 'ZUS', start: b.start, end: b.end });
-      const note = b.locationLabel && b.locationLabel !== 'Zusätzliche Zeit' ? b.locationLabel : '';
-      if (note) infoRows.push({ label: 'Zusätzlich', value: note });
+      timeLines.push({ abbr: 'UFA', start: b.start, end: b.end });
+      const note = b.locationLabel && b.locationLabel !== EXTRA_LABEL ? b.locationLabel : '';
+      if (note) infoRows.push({ label: 'Unterrichtsfrei', value: note });
     }
   }
 

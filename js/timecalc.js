@@ -1,20 +1,20 @@
-import { LOCATIONS } from './constants.js?v=27';
+import { EXTRA_LABEL, LOCATIONS } from './constants.js?v=28';
 import {
   addDays,
   compareIso,
   durationHours,
   minutesFromTime,
   timeFromMinutes,
-} from './dateutil.js?v=27';
-import { getCourseById, allCourseIdsForLocationDay } from './data/schedules.js?v=27';
-import * as holidays from './data/holidays.js?v=27';
+} from './dateutil.js?v=28';
+import { getCourseById, allCourseIdsForLocationDay } from './data/schedules.js?v=28';
+import * as holidays from './data/holidays.js?v=28';
 import {
   assignmentForDay,
   isRegularTrainingDay,
   pickSettingsVersion,
   standardLocationState,
   standardTeamMeeting,
-} from './settings.js?v=27';
+} from './settings.js?v=28';
 
 /**
  * @typedef {{ id: string, locationId: string, weekday: number, start: string, end: string, title: string }} Course
@@ -67,6 +67,8 @@ export function resolveDayState(iso, settingsVersions, dayEntry) {
   if (dayEntry?.teamMeetingOverride === true) teamMeetingActive = true;
   if (dayEntry?.teamMeetingOverride === false) teamMeetingActive = false;
 
+  const tmTime = isValidExtra(dayEntry?.teamMeetingTime) ? dayEntry.teamMeetingTime : settings.teamMeeting;
+
   return {
     settings,
     padding,
@@ -74,8 +76,8 @@ export function resolveDayState(iso, settingsVersions, dayEntry) {
     teamMeeting: {
       scheduled: tmStd.scheduled,
       active: teamMeetingActive,
-      start: settings.teamMeeting.start,
-      end: settings.teamMeeting.end,
+      start: tmTime.start,
+      end: tmTime.end,
     },
     vacation: !!dayEntry?.vacation,
     sick: !!dayEntry?.sick,
@@ -147,10 +149,10 @@ export function computeDayBreakdown(iso, settingsVersions, dayEntry) {
   const extras = state.extraTimes.map((ex) => ({
     kind: 'extra',
     locationId: '',
-    locationLabel: ex.note || 'Zusätzliche Zeit',
+    locationLabel: ex.note || EXTRA_LABEL,
     start: ex.start,
     end: ex.end,
-    labels: [ex.note || 'Zusätzlich'],
+    labels: [ex.note || EXTRA_LABEL],
   }));
   const blocks = countOverlapsOnce([...regularBlocks(state, iso), ...extras]);
 
@@ -164,7 +166,7 @@ export function computeDayBreakdown(iso, settingsVersions, dayEntry) {
   };
 }
 
-/** Unterricht und Teammeeting des Tages, ohne zusätzliche Zeiten. */
+/** Unterricht und Teammeeting des Tages, ohne unterrichtsfreie Arbeitszeit. */
 function regularBlocks(state, iso) {
   const blocks = [];
   for (const loc of LOCATIONS) {
@@ -221,7 +223,7 @@ export function dayHints(bd) {
     hints.push('Einsätze überschneiden sich. Die gemeinsame Zeit zählt nur einmal.');
   }
   if (bd.statusBlocks.length && bd.state.extraTimes.length) {
-    hints.push(`Die zusätzliche Zeit zählt nicht, weil ${bd.state.vacation ? 'Urlaub' : 'krank'} eingetragen ist.`);
+    hints.push(`Die unterrichtsfreie Arbeitszeit zählt nicht, weil ${bd.state.vacation ? 'Urlaub' : 'krank'} eingetragen ist.`);
   }
   return hints;
 }
@@ -250,6 +252,8 @@ export function dayEntryDiffersFromStandard(iso, settingsVersions, dayEntry) {
     ).active;
     if (dayEntry.teamMeetingOverride !== stdTm) return true;
   }
+  const { start, end } = withEntry.teamMeeting;
+  if (start !== stdOnly.teamMeeting.start || end !== stdOnly.teamMeeting.end) return true;
   for (const loc of LOCATIONS) {
     const ov = dayEntry.locations?.[loc.id];
     if (!ov) continue;
